@@ -1,4 +1,4 @@
-name: Profile Quality CI & Snake Generator
+name: Profile Quality CI, Live Telemetry & Snake Generator
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [ main ]
   schedule:
-    - cron: '0 4 * * *'
+    - cron: '0 */12 * * *'
   workflow_dispatch:
 
 permissions:
@@ -14,23 +14,66 @@ permissions:
 
 jobs:
   validate:
-    name: Markdown & SVG Integrity Checks
+    name: Markdown, Python & SVG XML Integrity Checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Validate README & Custom Animated SVGs
+      - name: Validate README, Telemetry Script & Custom SVGs
         run: |
-          echo "Validating README.md and custom vector assets..."
+          echo "Validating README.md, telemetry engine and custom SVG assets..."
           test -f README.md || { echo "README.md not found"; exit 1; }
-          test -f assets/hero-banner.svg || { echo "hero-banner.svg missing"; exit 1; }
-          test -f assets/projects-bento.svg || { echo "projects-bento.svg missing"; exit 1; }
-          test -f assets/architecture-live.svg || { echo "architecture-live.svg missing"; exit 1; }
-          test -f assets/terminal-bench.svg || { echo "terminal-bench.svg missing"; exit 1; }
+          test -f scripts/generate_telemetry.py || { echo "generate_telemetry.py missing"; exit 1; }
+          python3 -m py_compile scripts/generate_telemetry.py
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          required = [
+              "assets/hero-banner.svg",
+              "assets/projects-bento.svg",
+              "assets/architecture-live.svg",
+              "assets/terminal-bench.svg",
+              "assets/live-telemetry.svg",
+          ]
+          for item in required:
+              p = Path(item)
+              assert p.exists(), f"Missing SVG asset: {item}"
+              ET.parse(p)
+              print(f"XML OK: {item} ({p.stat().st_size} bytes)")
+          PY
           grep -q "Bryan Montes" README.md || { echo "Author name missing"; exit 1; }
-          grep -q "EXON-FACE" README.md || { echo "Showcase project missing"; exit 1; }
-          echo "All custom SVG telemetry assets and README integrity checks passed."
+          grep -q "live-telemetry.svg" README.md || { echo "Live telemetry SVG reference missing"; exit 1; }
+          echo "All telemetry, Python and SVG integrity checks passed."
+
+  update-telemetry:
+    name: Sync Live GitHub GraphQL Telemetry SVG
+    runs-on: ubuntu-latest
+    needs: validate
+    if: github.event_name != 'pull_request'
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run GraphQL Telemetry Engine
+        env:
+          GITHUB_USER: ${{ github.repository_owner }}
+          PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/generate_telemetry.py
+
+      - name: Commit Updated Telemetry SVG
+        run: |
+          if git diff --quiet assets/live-telemetry.svg; then
+            echo "No telemetry changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/live-telemetry.svg
+          git commit -m "chore(telemetry): sync live GraphQL telemetry SVG [skip ci]"
+          git push origin main
 
   build-snake:
     name: Generate Dark Contribution Snake

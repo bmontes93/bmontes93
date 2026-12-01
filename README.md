@@ -93,15 +93,14 @@ Ejecución verificada sobre entorno Linux (Debian WSL2) con aceleración dedicad
 
 ---
 
-## Actividad de Ingeniería & Contribuciones
+## Actividad de Ingeniería & Telemetría en Vivo
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/bmontes93/bmontes93/output/github-contribution-grid-snake-dark.svg" width="100%" alt="Mapa de Contribuciones Animado" />
+  <img src="./assets/live-telemetry.svg" width="100%" alt="Telemetría de Ingeniería en Vivo — GitHub GraphQL Engine" />
 </p>
 
 <p align="center">
-  <img src="https://github-readme-stats-eight-theta.vercel.app/api?username=bmontes93&show_icons=true&theme=tokyonight&hide_border=true&bg_color=090D16&title_color=38BDF8&text_color=E2E8F0&icon_color=10B981&count_private=true&include_all_commits=true&hide_rank=true&cache_seconds=1800&v=3.0" height="165" alt="Estadísticas de GitHub"/>
-  <img src="https://github-readme-stats-eight-theta.vercel.app/api/top-langs/?username=bmontes93&layout=compact&theme=tokyonight&hide_border=true&bg_color=090D16&title_color=38BDF8&text_color=E2E8F0&count_private=true&cache_seconds=1800&v=3.0" height="165" alt="Lenguajes Principales"/>
+  <img src="https://raw.githubusercontent.com/bmontes93/bmontes93/output/github-contribution-grid-snake-dark.svg" width="100%" alt="Mapa de Contribuciones Animado" />
 </p>
 
 ---
