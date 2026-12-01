@@ -9,7 +9,7 @@
     Construyo motores de inferencia IA acelerados por GPU, sistemas cuantitativos ML y productos web 3D de baja latencia.
   </p>
   <p>
-    <a href="https://bmontesdev.me"><b>bmontesdev.me</b></a>
+    <a href="https://bmontesdev.me"><b>Portafolio · bmontesdev.me ↗</b></a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="https://www.linkedin.com/in/bmontesdev/"><b>LinkedIn</b></a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -20,6 +20,95 @@
     <code>UTC-5</code>
   </p>
 </div>
+
+<br/>
+
+## Perfil & Especialidades
+
+Ingeniero orientado a **sistemas completos de extremo a extremo**: desde la optimización de tensores en VRAM y motores estocásticos de alto throughput hasta arquitecturas backend desacopladas e interfaces 3D en producción.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>01 · IA, Visión Artificial &amp; Inferencia GPU</b><br/>
+      Cuantización <code>FP16 / INT8</code>, precarga de modelos en VRAM, segmentación semántica facial (<code>BiSeNet</code>), restauración generativa (<code>CodeFormer / GFPGAN</code>) e inferencia local de LLMs (<code>GGUF / AWQ / vLLM</code>).
+    </td>
+    <td width="50%" valign="top">
+      <b>02 · Backend Distribuido &amp; Alta Concurrencia</b><br/>
+      Arquitecturas <code>CQRS</code> y <code>Event-Driven</code>, orquestación asíncrona con <code>Celery + Redis</code>, máquinas de estado finito (<code>FSM</code>), validación estricta en fronteras (<code>Pydantic v2 / Zod</code>) y hardening perimetral.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>03 · Ingeniería Cuantitativa &amp; Simulación</b><br/>
+      Pipelines predictivos con <code>XGBoost</code> y <code>LightGBM</code>, actualización Bayesiana por ventanas, simuladores Monte Carlo (<code>&gt;1.4M ops/s</code>) y generación de entropía auditable <code>CSPRNG (GLI-19)</code>.
+    </td>
+    <td width="50%" valign="top">
+      <b>04 · Producto Web, SSR &amp; Gráficos 3D</b><br/>
+      Aplicaciones <code>Next.js 15 / React 19</code> con <code>SSR/SSG</code>, escenas interactivas en <code>Three.js / React Three Fiber</code> y shaders <code>GLSL</code> a 60 FPS sin sacrificar Core Web Vitals ni SEO técnico.
+    </td>
+  </tr>
+</table>
+
+<br/>
+
+## Lenguajes & Stack de Producción
+
+<table>
+  <tr>
+    <td width="22%"><b>Lenguajes Core</b></td>
+    <td>
+      <img src="https://img.shields.io/badge/TypeScript-141414?style=flat-square&logo=typescript&logoColor=FAFAFA" alt="TypeScript" />
+      <img src="https://img.shields.io/badge/Python-141414?style=flat-square&logo=python&logoColor=FAFAFA" alt="Python" />
+      <img src="https://img.shields.io/badge/JavaScript-141414?style=flat-square&logo=javascript&logoColor=FAFAFA" alt="JavaScript" />
+      <img src="https://img.shields.io/badge/SQL_%2F_PLpgSQL-141414?style=flat-square&logo=postgresql&logoColor=FAFAFA" alt="SQL" />
+      <img src="https://img.shields.io/badge/PHP-141414?style=flat-square&logo=php&logoColor=FAFAFA" alt="PHP" />
+      <img src="https://img.shields.io/badge/PowerShell_%2F_Bash-141414?style=flat-square&logo=gnubash&logoColor=FAFAFA" alt="Shell" />
+    </td>
+  </tr>
+  <tr>
+    <td><b>IA, ML &amp; Visión</b></td>
+    <td>
+      <img src="https://img.shields.io/badge/PyTorch-141414?style=flat-square&logo=pytorch&logoColor=FAFAFA" alt="PyTorch" />
+      <img src="https://img.shields.io/badge/ONNX_Runtime-141414?style=flat-square&logo=onnx&logoColor=FAFAFA" alt="ONNX Runtime" />
+      <img src="https://img.shields.io/badge/NVIDIA_CUDA-141414?style=flat-square&logo=nvidia&logoColor=FAFAFA" alt="CUDA" />
+      <img src="https://img.shields.io/badge/OpenCV-141414?style=flat-square&logo=opencv&logoColor=FAFAFA" alt="OpenCV" />
+      <img src="https://img.shields.io/badge/XGBoost_%2F_LightGBM-141414?style=flat-square&logo=scikitlearn&logoColor=FAFAFA" alt="XGBoost" />
+      <img src="https://img.shields.io/badge/SymPy-141414?style=flat-square&logo=sympy&logoColor=FAFAFA" alt="SymPy" />
+    </td>
+  </tr>
+  <tr>
+    <td><b>Backend &amp; Datos</b></td>
+    <td>
+      <img src="https://img.shields.io/badge/FastAPI-141414?style=flat-square&logo=fastapi&logoColor=FAFAFA" alt="FastAPI" />
+      <img src="https://img.shields.io/badge/Node.js-141414?style=flat-square&logo=nodedotjs&logoColor=FAFAFA" alt="Node.js" />
+      <img src="https://img.shields.io/badge/PostgreSQL-141414?style=flat-square&logo=postgresql&logoColor=FAFAFA" alt="PostgreSQL" />
+      <img src="https://img.shields.io/badge/Redis-141414?style=flat-square&logo=redis&logoColor=FAFAFA" alt="Redis" />
+      <img src="https://img.shields.io/badge/Celery-141414?style=flat-square&logo=celery&logoColor=FAFAFA" alt="Celery" />
+      <img src="https://img.shields.io/badge/Prisma_%2F_SQLAlchemy-141414?style=flat-square&logo=prisma&logoColor=FAFAFA" alt="Prisma" />
+    </td>
+  </tr>
+  <tr>
+    <td><b>Frontend &amp; 3D</b></td>
+    <td>
+      <img src="https://img.shields.io/badge/Next.js_15-141414?style=flat-square&logo=nextdotjs&logoColor=FAFAFA" alt="Next.js" />
+      <img src="https://img.shields.io/badge/React_19-141414?style=flat-square&logo=react&logoColor=FAFAFA" alt="React" />
+      <img src="https://img.shields.io/badge/Three.js_%2F_R3F-141414?style=flat-square&logo=threedotjs&logoColor=FAFAFA" alt="Three.js" />
+      <img src="https://img.shields.io/badge/Tailwind_CSS-141414?style=flat-square&logo=tailwindcss&logoColor=FAFAFA" alt="Tailwind CSS" />
+      <img src="https://img.shields.io/badge/Playwright-141414?style=flat-square&logo=playwright&logoColor=FAFAFA" alt="Playwright" />
+    </td>
+  </tr>
+  <tr>
+    <td><b>Infra &amp; DevOps</b></td>
+    <td>
+      <img src="https://img.shields.io/badge/Docker-141414?style=flat-square&logo=docker&logoColor=FAFAFA" alt="Docker" />
+      <img src="https://img.shields.io/badge/Linux_(Debian_WSL2)-141414?style=flat-square&logo=linux&logoColor=FAFAFA" alt="Linux" />
+      <img src="https://img.shields.io/badge/GitHub_Actions-141414?style=flat-square&logo=githubactions&logoColor=FAFAFA" alt="GitHub Actions" />
+      <img src="https://img.shields.io/badge/Cloudflare-141414?style=flat-square&logo=cloudflare&logoColor=FAFAFA" alt="Cloudflare" />
+      <img src="https://img.shields.io/badge/GPG_Signed-141414?style=flat-square&logo=gnupg&logoColor=FAFAFA" alt="GPG" />
+    </td>
+  </tr>
+</table>
 
 <br/>
 
@@ -74,20 +163,37 @@
 
 <br/>
 
-<details>
-<summary><b>Explorar otros sistemas en producción y herramientas de ingeniería (5 proyectos adicionales)</b></summary>
+## Más Sistemas en Producción & Herramientas
+
+| Sistema | Dominio & Stack | Resumen de Ingeniería | Acceso |
+| :--- | :--- | :--- | :---: |
+| **Telegram SaaS Suite** | Python · aiogram 3 · FastAPI · PostgreSQL · Redis · Docker | Ecosistema de 3 bots concurrentes con validación de pagos vía FSM, retención automatizada con APScheduler y campañas segmentadas. | `Enterprise` |
+| **ALL-DAY SaaS** | Next.js 15 · React 19 · TypeScript · Prisma · Culqi · Pusher | Plataforma de reservas con pagos divididos (50% anticipo), verificación de identidad y notificaciones Push vía Service Workers. | `Producción` |
+| **CALC101NG** | FastAPI · SymPy · React 19 · TypeScript · MathLive · Docker | Motor asíncrono de cálculo simbólico paso a paso (derivadas, integrales y sistemas) con editor matemático WYSIWYG y graficación 2D. | [**Código →**](https://github.com/bmontes93/CALC101NG) |
+| **GEST E-Commerce** | TypeScript · React · FastAPI · Docker Compose · JWT | Arquitectura de comercio electrónico en microservicios desacoplados con autenticación JWT y rotación de sesiones. | [**Código →**](https://github.com/bmontes93/GEST-E-COMERCE) |
+| **Hide-Clone-USB** | PowerShell · Robocopy (32 Hilos) · Windows Event Triggers | Servicio silencioso accionado por eventos del kernel (`DriverFrameworks`), cero CPU en reposo y sincronización multihilo. | [**Código →**](https://github.com/bmontes93/Hide-Clone-USB) |
 
 <br/>
 
-| Sistema | Stack Principal | Resumen de Ingeniería | Acceso |
-| :--- | :--- | :--- | :---: |
-| **Telegram SaaS Suite** | Python · aiogram 3 · FastAPI · PostgreSQL · Redis · Docker | Ecosistema de 3 bots concurrentes con validación de pagos por FSM, retención con APScheduler y campañas segmentadas. | `Enterprise` |
-| **ALL-DAY SaaS** | Next.js 15 · React 19 · TypeScript · Prisma · Culqi · Pusher | Plataforma de reservas con pagos divididos (50% anticipo), verificación de identidad y Push vía Service Workers. | `Producción` |
-| **CALC101NG** | FastAPI · SymPy · React 19 · TypeScript · MathLive · Docker | Motor asíncrono de cálculo simbólico paso a paso con editor matemático WYSIWYG y graficación 2D. | [**Código**](https://github.com/bmontes93/CALC101NG) |
-| **GEST E-Commerce** | TypeScript · React · FastAPI · Docker Compose · JWT | Arquitectura de comercio electrónico en microservicios desacoplados con JWT y rotación de sesiones. | [**Código**](https://github.com/bmontes93/GEST-E-COMERCE) |
-| **Hide-Clone-USB** | PowerShell · Robocopy (32 Hilos) · Windows Event Triggers | Servicio silencioso accionado por eventos del kernel (`DriverFrameworks`), cero CPU en reposo y sincronización multihilo. | [**Código**](https://github.com/bmontes93/Hide-Clone-USB) |
+## Portafolio Interactivo & Contacto Directo
 
-</details>
+<table>
+  <tr>
+    <td width="65%" valign="middle">
+      <b>Explora la versión interactiva completa en <a href="https://bmontesdev.me">bmontesdev.me ↗</a></b><br/>
+      Demos visuales, desglose de arquitectura, experiencia profesional completa y contacto directo para roles <b>Senior Full Stack Engineer</b>, <b>Tech Lead</b> o consultoría en <b>Inferencia IA y Sistemas de Alta Concurrencia</b> (<code>UTC-5</code> · Remoto Internacional / Híbrido).
+    </td>
+    <td width="35%" align="center" valign="middle">
+      <a href="https://bmontesdev.me">
+        <img src="https://img.shields.io/badge/Abrir_Portafolio-bmontesdev.me-FF4D00?style=for-the-badge" alt="Portafolio bmontesdev.me" />
+      </a>
+      <br/><br/>
+      <a href="https://www.linkedin.com/in/bmontesdev/"><b>LinkedIn</b></a>
+      &nbsp;&nbsp;·&nbsp;&nbsp;
+      <a href="mailto:bmontesr930620@gmail.com"><b>Correo Directo</b></a>
+    </td>
+  </tr>
+</table>
 
 <br/>
 
@@ -101,11 +207,4 @@ Generado directamente desde `api.github.com/graphql` por [scripts/generate_telem
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/bmontes93/bmontes93/output/github-contribution-grid-snake-dark.svg" width="100%" alt="Actividad de Contribuciones" />
-</p>
-
----
-
-<p align="center">
-  Disponible para roles <b>Senior Full Stack Engineer</b>, <b>Tech Lead</b> y consultoría en <b>Inferencia IA / Sistemas de Alta Concurrencia</b> (Remoto Internacional · UTC-5).<br/>
-  <a href="https://bmontesdev.me"><b>Portafolio</b></a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/bmontesdev/"><b>LinkedIn</b></a> &nbsp;·&nbsp; <a href="mailto:bmontesr930620@gmail.com"><b>Contacto Directo</b></a>
 </p>
