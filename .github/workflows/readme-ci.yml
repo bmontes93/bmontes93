@@ -1,4 +1,4 @@
-name: Profile Quality CI, Live Telemetry & Snake Generator
+name: Profile Quality CI, Activity Pulse & Snake Generator
 
 on:
   push:
@@ -14,39 +14,40 @@ permissions:
 
 jobs:
   validate:
-    name: Markdown, Python & SVG XML Integrity Checks
+    name: Showcase Assets, Python & SVG Integrity Checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Validate README, Generator Scripts & Editorial SVGs
+      - name: Validate README, Showcase Renders & Activity Pulse SVG
         run: |
-          echo "Validating README.md, Python generators and Swiss Editorial SVGs..."
+          echo "Validating README.md, studio showcase visuals and GraphQL activity pulse..."
           test -f README.md || { echo "README.md not found"; exit 1; }
-          test -f scripts/render_editorial_svgs.py || { echo "render_editorial_svgs.py missing"; exit 1; }
           test -f scripts/generate_telemetry.py || { echo "generate_telemetry.py missing"; exit 1; }
-          python3 -m py_compile scripts/render_editorial_svgs.py scripts/generate_telemetry.py
+          python3 -m py_compile scripts/generate_telemetry.py
+          for img in \
+            assets/hero-thekerdruid.jpg \
+            assets/showcase-exon-face.jpg \
+            assets/showcase-ml-engine.jpg \
+            assets/showcase-quantslot.jpg \
+            assets/showcase-tahuagym.jpg; do
+            test -s "$img" || { echo "Missing or empty visual asset: $img"; exit 1; }
+          done
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
-          required = [
-              "assets/hero-banner.svg",
-              "assets/projects-bento.svg",
-              "assets/live-telemetry.svg",
-          ]
-          for item in required:
-              p = Path(item)
-              assert p.exists(), f"Missing SVG asset: {item}"
-              ET.parse(p)
-              print(f"XML OK: {item} ({p.stat().st_size} bytes)")
+          p = Path("assets/activity-pulse.svg")
+          assert p.exists(), "Missing assets/activity-pulse.svg"
+          ET.parse(p)
+          print(f"XML OK: {p} ({p.stat().st_size} bytes)")
           PY
           grep -q "Bryan Montes" README.md || { echo "Author name missing"; exit 1; }
-          grep -q "live-telemetry.svg" README.md || { echo "Live telemetry SVG reference missing"; exit 1; }
-          echo "All editorial SVG, Python and README integrity checks passed."
+          grep -q "activity-pulse.svg" README.md || { echo "Activity pulse SVG reference missing"; exit 1; }
+          echo "All showcase visual, Python and SVG integrity checks passed."
 
   update-telemetry:
-    name: Sync Live GitHub GraphQL Telemetry SVG
+    name: Sync Live GitHub GraphQL Activity Pulse
     runs-on: ubuntu-latest
     needs: validate
     if: github.event_name != 'pull_request'
@@ -54,7 +55,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Run GraphQL Telemetry Engine
+      - name: Run GraphQL Activity Pulse Engine
         env:
           GITHUB_USER: ${{ github.repository_owner }}
           PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
@@ -62,16 +63,16 @@ jobs:
         run: |
           python3 scripts/generate_telemetry.py
 
-      - name: Commit Updated Telemetry SVG
+      - name: Commit Updated Activity Pulse SVG
         run: |
-          if git diff --quiet assets/live-telemetry.svg; then
+          if git diff --quiet assets/activity-pulse.svg; then
             echo "No telemetry changes to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/live-telemetry.svg
-          git commit -m "chore(telemetry): sync live GraphQL telemetry SVG [skip ci]"
+          git add assets/activity-pulse.svg
+          git commit -m "chore(telemetry): sync live GraphQL activity pulse [skip ci]"
           git push origin main
 
   build-snake:
