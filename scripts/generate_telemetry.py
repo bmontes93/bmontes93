@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
 """
-GitHub Live Telemetry SVG Generator (bmontes93)
------------------------------------------------
+GitHub Live Telemetry SVG Generator — Swiss Editorial Monochrome Edition
+------------------------------------------------------------------------
 Fetches real-time engineering metrics from the GitHub GraphQL API using only
-the Python standard library and renders a high-craft dark-mode telemetry HUD
-SVG matching the profile's Obsidian / High-Craft design system.
-
-Usage:
-  GITHUB_TOKEN=... python scripts/generate_telemetry.py
+the Python standard library and renders a Swiss Editorial / Vercel-Linear
+monochrome ledger (#0A0A0A, 1px #222222 hairlines, single #FF4D00 accent).
 """
 
 from __future__ import annotations
@@ -15,7 +12,6 @@ from __future__ import annotations
 import datetime
 import html
 import json
-import math
 import os
 import subprocess
 import sys
@@ -72,24 +68,6 @@ query($login: String!) {
 }
 """
 
-# Curated high-contrast palette overrides for dark Obsidian background
-LANG_COLOR_OVERRIDES = {
-    "Python": "#38BDF8",
-    "TypeScript": "#818CF8",
-    "JavaScript": "#FBBF24",
-    "CSS": "#A78BFA",
-    "HTML": "#F472B6",
-    "PowerShell": "#34D399",
-    "Shell": "#10B981",
-    "Dockerfile": "#0EA5E9",
-    "C++": "#F43F5E",
-    "C": "#94A3B8",
-    "Rust": "#FB923C",
-    "Go": "#22D3EE",
-    "SQL": "#E879F9",
-    "PLpgSQL": "#C084FC",
-}
-
 # Exclude pure markup / generated static assets so language telemetry reflects core engineering code
 EXCLUDED_LANGUAGES = {
     "HTML",
@@ -103,8 +81,18 @@ EXCLUDED_LANGUAGES = {
     "Rich Text Format",
 }
 
-WEEKDAY_LABELS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
+# Strict Swiss Editorial Monochrome Ramp (#FF4D00 only for #1 primary language, then neutral silver-grays)
+EDITORIAL_LANG_RAMP = ["#FF4D00", "#FAFAFA", "#A3A3A3", "#737373", "#525252", "#3A3A3A"]
+
+WEEKDAY_LABELS = ["D", "L", "M", "X", "J", "V", "S"]
 WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]  # Mon -> Sun
+
+
+def crosshair(x: float, y: float, size: float = 5.0, color: str = "#525252") -> str:
+    return (
+        f'<path d="M{x - size:.1f},{y:.1f}H{x + size:.1f}M{x:.1f},{y - size:.1f}V{y + size:.1f}" '
+        f'stroke="{color}" stroke-width="1"/>'
+    )
 
 
 def resolve_token() -> str:
@@ -112,7 +100,6 @@ def resolve_token() -> str:
         val = os.environ.get(var, "").strip()
         if val:
             return val
-    # Local fallback via GitHub CLI
     try:
         out = subprocess.check_output(["gh", "auth", "token"], stderr=subprocess.DEVNULL)
         token = out.decode("utf-8").strip()
@@ -133,7 +120,7 @@ def fetch_github_telemetry(login: str, token: str) -> dict[str, Any]:
         headers={
             "Authorization": f"bearer {token}",
             "Content-Type": "application/json",
-            "User-Agent": f"{login}-telemetry-engine/2.0",
+            "User-Agent": f"{login}-telemetry-engine/3.0",
         },
         method="POST",
     )
@@ -158,7 +145,6 @@ def format_bytes(num_bytes: int) -> str:
 
 
 def build_smooth_path(points: list[tuple[float, float]]) -> str:
-    """Builds a smooth monotone-like cubic Bezier SVG path through (x, y) points."""
     if not points:
         return ""
     if len(points) == 1:
@@ -179,7 +165,6 @@ def compute_metrics(user: dict[str, Any]) -> dict[str, Any]:
     cal = contrib["contributionCalendar"]
     weeks = cal["weeks"]
 
-    # Flatten daily contributions
     days = [d for w in weeks for d in w["contributionDays"]]
     total_contributions = cal["totalContributions"]
     total_commits = contrib["totalCommitContributions"] + contrib["restrictedContributionsCount"]
@@ -189,7 +174,6 @@ def compute_metrics(user: dict[str, Any]) -> dict[str, Any]:
     private_repos = sum(1 for r in repos if r.get("isPrivate"))
     total_stars = sum(r.get("stargazerCount", 0) for r in repos)
 
-    # Streaks & active days
     active_days = sum(1 for d in days if d["contributionCount"] > 0)
     longest_streak = 0
     curr_streak = 0
@@ -201,59 +185,47 @@ def compute_metrics(user: dict[str, Any]) -> dict[str, Any]:
         else:
             curr_streak = 0
 
-    # Current active streak ending today or yesterday
     live_streak = 0
     for d in reversed(days):
         if d["contributionCount"] > 0:
             live_streak += 1
         elif live_streak == 0:
-            # Allow today to still be 0 if user hasn't pushed yet today
             continue
         else:
             break
 
-    # Weekly velocity (last 26 weeks)
     recent_weeks = weeks[-26:] if len(weeks) >= 26 else weeks
     weekly_totals = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in recent_weeks]
     avg_weekly = (sum(weekly_totals) / len(weekly_totals)) if weekly_totals else 0.0
     peak_weekly = max(weekly_totals) if weekly_totals else 0
     peak_week_idx = weekly_totals.index(peak_weekly) if weekly_totals else 0
 
-    # Weekday cadence (Mon..Sun)
     weekday_counts = {i: 0 for i in range(7)}
     for d in days:
         weekday_counts[d["weekday"]] += d["contributionCount"]
     ordered_weekdays = [(WEEKDAY_LABELS[wd], weekday_counts[wd]) for wd in WEEKDAY_ORDER]
 
-    # Languages aggregation across owned non-fork repos (core programming languages)
     lang_bytes: dict[str, int] = {}
-    lang_colors: dict[str, str] = {}
     for repo in repos:
         for edge in repo["languages"]["edges"]:
             name = edge["node"]["name"]
             if name in EXCLUDED_LANGUAGES:
                 continue
-            size = edge["size"]
-            lang_bytes[name] = lang_bytes.get(name, 0) + size
-            if name not in lang_colors:
-                lang_colors[name] = LANG_COLOR_OVERRIDES.get(
-                    name, edge["node"].get("color") or "#94A3B8"
-                )
+            lang_bytes[name] = lang_bytes.get(name, 0) + edge["size"]
 
     total_bytes = sum(lang_bytes.values()) or 1
     sorted_langs = sorted(lang_bytes.items(), key=lambda kv: -kv[1])
     top_langs = []
-    for name, size in sorted_langs[:6]:
+    for idx, (name, size) in enumerate(sorted_langs[:6]):
         top_langs.append(
             {
                 "name": name,
                 "bytes": size,
                 "pct": (size * 100.0) / total_bytes,
-                "color": lang_colors[name],
+                "color": EDITORIAL_LANG_RAMP[min(idx, len(EDITORIAL_LANG_RAMP) - 1)],
             }
         )
 
-    # Timestamp in UTC-5
     utc_now = datetime.datetime.now(datetime.timezone.utc)
     local_now = utc_now - datetime.timedelta(hours=5)
     sync_label = local_now.strftime("%Y-%m-%d %H:%M UTC-5")
@@ -281,10 +253,10 @@ def compute_metrics(user: dict[str, Any]) -> dict[str, Any]:
 
 
 def render_svg(m: dict[str, Any]) -> str:
-    # --- 1. Weekly Velocity Sparkline Coordinates (inside left panel: x=16..420, y=38..134) ---
+    # --- 1. Weekly Velocity Curve (Left Bottom Panel: x=32..486) ---
     weekly = m["weekly_totals"]
-    chart_x0, chart_w = 16.0, 412.0
-    chart_y0, chart_h = 38.0, 92.0  # y=38 (top) to y=130 (baseline)
+    chart_x0, chart_w = 0.0, 444.0
+    chart_y0, chart_h = 34.0, 96.0
     baseline_y = chart_y0 + chart_h
     max_val = max(max(weekly), 1)
     step_x = chart_w / max(len(weekly) - 1, 1)
@@ -292,8 +264,7 @@ def render_svg(m: dict[str, Any]) -> str:
     pts: list[tuple[float, float]] = []
     for idx, val in enumerate(weekly):
         px = chart_x0 + idx * step_x
-        norm = val / max_val
-        py = baseline_y - (norm * (chart_h - 10.0))
+        py = baseline_y - ((val / max_val) * (chart_h - 10.0))
         pts.append((px, py))
 
     line_d = build_smooth_path(pts)
@@ -301,31 +272,27 @@ def render_svg(m: dict[str, Any]) -> str:
 
     avg_y = baseline_y - ((m["avg_weekly"] / max_val) * (chart_h - 10.0))
     peak_x, peak_y = pts[m["peak_week_idx"]]
-    peak_label_x = min(max(peak_x - 36.0, chart_x0), chart_x0 + chart_w - 76.0)
+    peak_label_x = min(max(peak_x, 28.0), chart_w - 40.0)
 
-    # --- 2. Weekday Cadence Histogram (right sub-section of left panel: x=452..648) ---
+    # --- 2. Weekday Cadence Histogram (Middle Bottom Panel: x=508..700) ---
     wd_max = max((cnt for _, cnt in m["ordered_weekdays"]), default=1) or 1
     cadence_bars = []
     for idx, (lbl, cnt) in enumerate(m["ordered_weekdays"]):
-        bx = 458 + idx * 27
-        bar_h = max(6.0, (cnt / wd_max) * 76.0)
+        bx = idx * 28
+        bar_h = max(4.0, (cnt / wd_max) * 80.0)
         by = baseline_y - bar_h
         is_peak_day = cnt == wd_max and cnt > 0
-        fill = "#10B981" if is_peak_day else "#38BDF8"
-        fill_op = "0.95" if is_peak_day else "0.62"
-        delay = f"{0.06 * idx:.2f}s"
+        fill = "#FF4D00" if is_peak_day else "#525252"
+        txt_fill = "#FAFAFA" if is_peak_day else "#737373"
         cadence_bars.append(
-            f'''      <rect x="{bx}" y="{chart_y0 + 14:.0f}" width="16" height="78" rx="3" fill="#0B111E"/>
-      <rect x="{bx}" y="{by:.1f}" width="16" height="{bar_h:.1f}" rx="3" fill="{fill}" fill-opacity="{fill_op}">
-        <animate attributeName="height" from="0" to="{bar_h:.1f}" dur="0.9s" begin="{delay}" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/>
-        <animate attributeName="y" from="{baseline_y:.1f}" to="{by:.1f}" dur="0.9s" begin="{delay}" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/>
-      </rect>
-      <text x="{bx + 8}" y="{baseline_y + 15:.0f}" text-anchor="middle" class="font-mono" font-size="8.5" fill="#94A3B8">{lbl}</text>'''
+            f'''      <rect x="{bx}" y="{chart_y0 + 16:.0f}" width="16" height="80" fill="#141414"/>
+      <rect x="{bx}" y="{by:.1f}" width="16" height="{bar_h:.1f}" fill="{fill}"/>
+      <text x="{bx + 8}" y="{baseline_y + 15:.0f}" text-anchor="middle" class="mono" font-size="9" fill="{txt_fill}">{lbl}</text>'''
         )
     cadence_svg = "\n".join(cadence_bars)
 
-    # --- 3. Stacked Language Bar & Tabular Breakdown (Right Panel: width 456) ---
-    bar_total_w = 420.0
+    # --- 3. Monochrome Stacked Language Bar & Tabular Breakdown (Right Panel: x=756..1168) ---
+    bar_total_w = 412.0
     seg_x = 0.0
     stacked_segments = []
     lang_rows = []
@@ -334,25 +301,24 @@ def render_svg(m: dict[str, Any]) -> str:
     for idx, lang in enumerate(m["top_langs"]):
         seg_w = (lang["pct"] / top_sum_pct) * bar_total_w
         stacked_segments.append(
-            f'        <rect x="{seg_x:.1f}" y="0" width="{max(seg_w - 1.5, 2.0):.1f}" height="10" fill="{lang["color"]}"/>'
+            f'        <rect x="{seg_x:.1f}" y="0" width="{max(seg_w - 1.5, 2.0):.1f}" height="6" fill="{lang["color"]}"/>'
         )
         seg_x += seg_w
 
         col = idx % 2
         row = idx // 2
-        rx = 18 + col * 214
-        ry = 68 + row * 32
-        micro_w = max(8.0, (lang["pct"] / 100.0) * 184.0)
+        rx = col * 212
+        ry = 56 + row * 32
         safe_name = html.escape(lang["name"])
         vol_str = format_bytes(lang["bytes"])
+        val_color = "#FF4D00" if idx == 0 else "#FAFAFA"
         lang_rows.append(
             f'''      <g transform="translate({rx}, {ry})">
-        <rect x="0" y="2" width="8" height="8" rx="2" fill="{lang["color"]}"/>
-        <text x="14" y="10" class="font-mono" font-size="10.5" font-weight="700" fill="#F8FAFC">{safe_name}</text>
-        <text x="190" y="10" text-anchor="end" class="font-mono" font-size="10.5" font-weight="700" fill="{lang["color"]}">{lang["pct"]:.1f}%</text>
-        <rect x="0" y="17" width="190" height="3.5" rx="1.75" fill="#1E293B"/>
-        <rect x="0" y="17" width="{micro_w:.1f}" height="3.5" rx="1.75" fill="{lang["color"]}"/>
-        <text x="190" y="28" text-anchor="end" class="font-mono" font-size="8" fill="#64748B">{vol_str}</text>
+        <rect x="0" y="3" width="6" height="6" fill="{lang["color"]}"/>
+        <text x="13" y="10" class="mono" font-size="10.5" font-weight="600" fill="#E5E5E5">{safe_name}</text>
+        <text x="196" y="10" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="{val_color}">{lang["pct"]:.1f}%</text>
+        <line x1="0" y1="18" x2="196" y2="18" stroke="#1C1C1C" stroke-width="1"/>
+        <text x="196" y="28" text-anchor="end" class="mono" font-size="8" fill="#525252">{vol_str}</text>
       </g>'''
         )
 
@@ -365,155 +331,127 @@ def render_svg(m: dict[str, Any]) -> str:
         else f"{m['total_repos']} repos públicos"
     )
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 356" width="100%" height="100%">
+    crosshairs = "".join(
+        [
+            crosshair(1, 1),
+            crosshair(1199, 1),
+            crosshair(1, 42),
+            crosshair(1199, 42),
+            crosshair(1, 134),
+            crosshair(300, 134),
+            crosshair(600, 134),
+            crosshair(900, 134),
+            crosshair(1199, 134),
+            crosshair(300, 42),
+            crosshair(600, 42),
+            crosshair(900, 42),
+            crosshair(732, 134),
+            crosshair(732, 339),
+            crosshair(1, 339),
+            crosshair(1199, 339),
+        ]
+    )
+
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="100%" height="100%">
   <defs>
-    <linearGradient id="telBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#06090F"/>
-      <stop offset="55%" stop-color="#0A0F1A"/>
-      <stop offset="100%" stop-color="#070B12"/>
+    <linearGradient id="monoArea" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FAFAFA" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FAFAFA" stop-opacity="0.0"/>
     </linearGradient>
-
-    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#111827" stop-opacity="0.92"/>
-      <stop offset="100%" stop-color="#090D16" stop-opacity="0.98"/>
-    </linearGradient>
-
-    <linearGradient id="velAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.01"/>
-    </linearGradient>
-
-    <linearGradient id="telTopGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.9"/>
-      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.7"/>
-      <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
-    </linearGradient>
-
-    <pattern id="telGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#1E293B" stroke-width="0.5" stroke-opacity="0.36"/>
-    </pattern>
-
-    <clipPath id="langBarClip">
-      <rect x="0" y="0" width="420" height="10" rx="5">
-        <animate attributeName="width" from="0" to="420" dur="1.1s" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/>
-      </rect>
-    </clipPath>
   </defs>
 
   <style>
-    .font-sans {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, sans-serif; }}
-    .font-mono {{ font-family: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, monospace; }}
+    .sans {{ font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Helvetica, Arial, sans-serif; }}
+    .mono {{ font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; }}
   </style>
 
-  <!-- Main Canvas -->
-  <rect width="1200" height="356" rx="12" fill="url(#telBg)" stroke="#1E293B" stroke-width="1.5"/>
-  <rect width="1200" height="356" rx="12" fill="url(#telGrid)"/>
-  <rect x="32" y="1" width="520" height="2" fill="url(#telTopGlow)"/>
+  <!-- Pure Obsidian Swiss Ledger Canvas -->
+  <rect x="1" y="1" width="1198" height="338" fill="#0A0A0A" stroke="#222222" stroke-width="1"/>
 
-  <!-- ==================== HEADER BAR ==================== -->
-  <circle cx="42" cy="27" r="4.5" fill="#10B981">
-    <animate attributeName="r" values="3.5;6;3.5" dur="2.2s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" values="1;0.3;1" dur="2.2s" repeatCount="indefinite"/>
-  </circle>
-  <circle cx="42" cy="27" r="3" fill="#10B981"/>
-  <text x="56" y="31" class="font-mono" font-size="11" font-weight="700" fill="#F8FAFC" letter-spacing="1.0">TELEMETRÍA DE INGENIERÍA EN VIVO · GITHUB GRAPHQL ENGINE</text>
-  <text x="1168" y="31" text-anchor="end" class="font-mono" font-size="10" font-weight="600" fill="#38BDF8">SYNC: {m["sync_label"]} · CI AUTO-BUILD</text>
-  <line x1="32" y1="44" x2="1168" y2="44" stroke="#1E293B" stroke-width="1"/>
+  <!-- Structural Hairline Grid -->
+  <line x1="1" y1="42" x2="1199" y2="42" stroke="#222222" stroke-width="1"/>
+  <line x1="1" y1="134" x2="1199" y2="134" stroke="#222222" stroke-width="1"/>
+  <line x1="300" y1="42" x2="300" y2="134" stroke="#222222" stroke-width="1"/>
+  <line x1="600" y1="42" x2="600" y2="134" stroke="#222222" stroke-width="1"/>
+  <line x1="900" y1="42" x2="900" y2="134" stroke="#222222" stroke-width="1"/>
+  <line x1="732" y1="134" x2="732" y2="339" stroke="#222222" stroke-width="1"/>
+  {crosshairs}
 
-  <!-- ==================== TOP ROW: 4 REAL-TIME KPI CARDS ==================== -->
-  <!-- KPI 1: Total Contributions 12M -->
-  <g transform="translate(32, 58)">
-    <rect width="272" height="78" rx="10" fill="url(#cardGrad)" stroke="#1E293B" stroke-width="1"/>
-    <rect x="16" y="0" width="72" height="2" fill="#38BDF8"/>
-    <text x="16" y="22" class="font-mono" font-size="9.5" font-weight="700" fill="#94A3B8" letter-spacing="0.6">CONTRIBUCIONES (12M)</text>
-    <text x="16" y="52" class="font-mono" font-size="25" font-weight="800" fill="#F8FAFC">{m["total_contributions"]:,}</text>
-    <text x="16" y="68" class="font-mono" font-size="9.2" fill="#38BDF8">{m["total_commits"]:,} commits · {m["total_prs"]} PRs · {m["total_issues"]} issues</text>
+  <!-- ==================== HEADER STRIP ==================== -->
+  <rect x="28" y="18" width="6" height="6" fill="#FF4D00"/>
+  <text x="44" y="25" class="mono" font-size="10.5" font-weight="500" fill="#FAFAFA" letter-spacing="1.2">TELEMETRÍA EN VIVO · GITHUB GRAPHQL LEDGER</text>
+  <text x="1172" y="25" text-anchor="end" class="mono" font-size="9.5" fill="#737373">SYNC: {m["sync_label"]} · CI AUTO-BUILD</text>
+
+  <!-- ==================== TOP ROW: 4 SWISS EDITORIAL METRIC CELLS ==================== -->
+  <g transform="translate(28, 68)">
+    <text x="0" y="0" class="mono" font-size="9" fill="#525252" letter-spacing="0.8">CONTRIBUCIONES (12M)</text>
+    <text x="0" y="32" class="mono" font-size="26" font-weight="700" fill="#FAFAFA">{m["total_contributions"]:,}</text>
+    <text x="0" y="50" class="mono" font-size="9" fill="#737373">{m["total_commits"]:,} commits · {m["total_prs"]} PRs · {m["total_issues"]} issues</text>
   </g>
 
-  <!-- KPI 2: Weekly Velocity -->
-  <g transform="translate(320, 58)">
-    <rect width="272" height="78" rx="10" fill="url(#cardGrad)" stroke="#1E293B" stroke-width="1"/>
-    <rect x="16" y="0" width="72" height="2" fill="#10B981"/>
-    <text x="16" y="22" class="font-mono" font-size="9.5" font-weight="700" fill="#94A3B8" letter-spacing="0.6">VELOCIDAD SEMANAL (26W)</text>
-    <text x="16" y="52" class="font-mono" font-size="25" font-weight="800" fill="#34D399">{m["avg_weekly"]:.1f} <tspan font-size="12" font-weight="600" fill="#64748B">/ sem</tspan></text>
-    <text x="16" y="68" class="font-mono" font-size="9.2" fill="#94A3B8">Pico máximo registrado: <tspan fill="#F8FAFC" font-weight="700">{m["peak_weekly"]} ops/sem</tspan></text>
+  <g transform="translate(328, 68)">
+    <text x="0" y="0" class="mono" font-size="9" fill="#525252" letter-spacing="0.8">VELOCIDAD SEMANAL (26W)</text>
+    <text x="0" y="32" class="mono" font-size="26" font-weight="700" fill="#FAFAFA">{m["avg_weekly"]:.1f}<tspan font-size="12" font-weight="400" fill="#525252"> / sem</tspan></text>
+    <text x="0" y="50" class="mono" font-size="9" fill="#737373">Pico máximo: <tspan fill="#FF4D00">{m["peak_weekly"]} ops/sem</tspan></text>
   </g>
 
-  <!-- KPI 3: Streak & Consistency -->
-  <g transform="translate(608, 58)">
-    <rect width="272" height="78" rx="10" fill="url(#cardGrad)" stroke="#1E293B" stroke-width="1"/>
-    <rect x="16" y="0" width="72" height="2" fill="#818CF8"/>
-    <text x="16" y="22" class="font-mono" font-size="9.5" font-weight="700" fill="#94A3B8" letter-spacing="0.6">CONSTANCIA &amp; RACHA</text>
-    <text x="16" y="52" class="font-mono" font-size="25" font-weight="800" fill="#818CF8">{m["longest_streak"]} <tspan font-size="12" font-weight="600" fill="#64748B">días máx</tspan></text>
-    <text x="16" y="68" class="font-mono" font-size="9.2" fill="#94A3B8">{m["active_days"]} días activos · Racha actual: <tspan fill="#34D399" font-weight="700">{m["live_streak"]}d</tspan></text>
+  <g transform="translate(628, 68)">
+    <text x="0" y="0" class="mono" font-size="9" fill="#525252" letter-spacing="0.8">CONSTANCIA &amp; RACHA</text>
+    <text x="0" y="32" class="mono" font-size="26" font-weight="700" fill="#FAFAFA">{m["longest_streak"]}<tspan font-size="12" font-weight="400" fill="#525252"> días máx</tspan></text>
+    <text x="0" y="50" class="mono" font-size="9" fill="#737373">{m["active_days"]} días activos · Actual: {m["live_streak"]}d</text>
   </g>
 
-  <!-- KPI 4: Codebase & Repos -->
-  <g transform="translate(896, 58)">
-    <rect width="272" height="78" rx="10" fill="url(#cardGrad)" stroke="#1E293B" stroke-width="1"/>
-    <rect x="16" y="0" width="72" height="2" fill="#F59E0B"/>
-    <text x="16" y="22" class="font-mono" font-size="9.5" font-weight="700" fill="#94A3B8" letter-spacing="0.6">BASE DE CÓDIGO INDEXADA</text>
-    <text x="16" y="52" class="font-mono" font-size="25" font-weight="800" fill="#FBBF24">{format_bytes(m["total_bytes"])}</text>
-    <text x="16" y="68" class="font-mono" font-size="9.2" fill="#94A3B8">{scope_note} · {m["total_stars"]} stars</text>
+  <g transform="translate(928, 68)">
+    <text x="0" y="0" class="mono" font-size="9" fill="#525252" letter-spacing="0.8">CÓDIGO CORE INDEXADO</text>
+    <text x="0" y="32" class="mono" font-size="26" font-weight="700" fill="#FAFAFA">{format_bytes(m["total_bytes"])}</text>
+    <text x="0" y="50" class="mono" font-size="9" fill="#737373">{scope_note} · {m["total_stars"]} stars</text>
   </g>
 
-  <!-- ==================== BOTTOM LEFT: VELOCITY CURVE + WEEKDAY CADENCE ==================== -->
-  <g transform="translate(32, 152)">
-    <rect width="664" height="184" rx="10" fill="url(#cardGrad)" stroke="#1E293B" stroke-width="1"/>
-    <text x="16" y="22" class="font-mono" font-size="10" font-weight="700" fill="#E2E8F0">CURVA DE VELOCIDAD (26 SEMANAS)</text>
-    <text x="428" y="22" text-anchor="end" class="font-mono" font-size="9" fill="#64748B">MEDIA: {m["avg_weekly"]:.1f} / SEM</text>
+  <!-- ==================== BOTTOM LEFT: VELOCITY CURVE + CADENCE ==================== -->
+  <g transform="translate(28, 158)">
+    <text x="0" y="10" class="mono" font-size="9.5" fill="#737373" letter-spacing="0.8">CURVA DE VELOCIDAD (26 SEMANAS)</text>
+    <text x="444" y="10" text-anchor="end" class="mono" font-size="9" fill="#525252">MEDIA {m["avg_weekly"]:.1f}/SEM</text>
 
-    <!-- Chart Frame -->
-    <line x1="16" y1="130" x2="428" y2="130" stroke="#1E293B" stroke-width="1"/>
-    <line x1="16" y1="{avg_y:.1f}" x2="428" y2="{avg_y:.1f}" stroke="#64748B" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="0" y1="130" x2="444" y2="130" stroke="#222222" stroke-width="1"/>
+    <line x1="0" y1="{avg_y:.1f}" x2="444" y2="{avg_y:.1f}" stroke="#333333" stroke-width="1" stroke-dasharray="3 3"/>
 
-    <!-- Area Fill -->
-    <path d="{area_d}" fill="url(#velAreaGrad)"/>
-
-    <!-- Velocity Spline Curve -->
-    <path d="{line_d}" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="900" stroke-dashoffset="0">
-      <animate attributeName="stroke-dashoffset" values="900; 0; 0" keyTimes="0; 0.35; 1" calcMode="spline" keySplines="0.16 1 0.3 1; 0 0 1 1" dur="6.5s" repeatCount="indefinite"/>
+    <path d="{area_d}" fill="url(#monoArea)"/>
+    <path d="{line_d}" fill="none" stroke="#FAFAFA" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="900" stroke-dashoffset="0">
+      <animate attributeName="stroke-dashoffset" values="900; 0; 0" keyTimes="0; 0.35; 1" calcMode="spline" keySplines="0.16 1 0.3 1; 0 0 1 1" dur="7s" repeatCount="indefinite"/>
     </path>
 
-    <!-- Peak Callout Marker -->
-    <line x1="{peak_x:.1f}" y1="{peak_y:.1f}" x2="{peak_x:.1f}" y2="130" stroke="#10B981" stroke-width="1" stroke-dasharray="2 2"/>
-    <circle cx="{peak_x:.1f}" cy="{peak_y:.1f}" r="5.5" fill="#10B981" fill-opacity="0.28"/>
-    <circle cx="{peak_x:.1f}" cy="{peak_y:.1f}" r="2.8" fill="#34D399"/>
-    <rect x="{peak_label_x:.1f}" y="{max(peak_y - 22.0, 28.0):.1f}" width="74" height="16" rx="4" fill="#064E3B" stroke="#10B981" stroke-width="0.8"/>
-    <text x="{peak_label_x + 37.0:.1f}" y="{max(peak_y - 11.0, 39.0):.1f}" text-anchor="middle" class="font-mono" font-size="8.5" font-weight="700" fill="#34D399">PICO: {m["peak_weekly"]}</text>
+    <!-- Peak Callout (Single Surgical Accent) -->
+    <line x1="{peak_x:.1f}" y1="{peak_y:.1f}" x2="{peak_x:.1f}" y2="130" stroke="#FF4D00" stroke-width="1" stroke-dasharray="2 2"/>
+    <circle cx="{peak_x:.1f}" cy="{peak_y:.1f}" r="3.2" fill="#FF4D00"/>
+    <text x="{peak_label_x:.1f}" y="{max(peak_y - 8.0, 24.0):.1f}" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="#FF4D00">PICO {m["peak_weekly"]}</text>
 
-    <text x="16" y="150" class="font-mono" font-size="8.5" fill="#64748B">T-26 SEMANAS</text>
-    <text x="428" y="150" text-anchor="end" class="font-mono" font-size="8.5" fill="#38BDF8">ACTUAL (HOY)</text>
-    <text x="16" y="170" class="font-mono" font-size="9" fill="#64748B">Fuente directa: api.github.com/graphql · Cero servicios de terceros</text>
+    <text x="0" y="148" class="mono" font-size="8.5" fill="#4A4A4A">T-26 SEMANAS</text>
+    <text x="444" y="148" text-anchor="end" class="mono" font-size="8.5" fill="#737373">HOY</text>
+    <text x="0" y="166" class="mono" font-size="8.5" fill="#4A4A4A">Fuente directa: api.github.com/graphql · Sin widgets externos</text>
 
-    <!-- Vertical Divider -->
-    <line x1="444" y1="16" x2="444" y2="168" stroke="#1E293B" stroke-width="1"/>
-
-    <!-- Weekday Cadence Mini Histogram -->
-    <text x="458" y="22" class="font-mono" font-size="10" font-weight="700" fill="#E2E8F0">CADENCIA SEMANAL</text>
-    <text x="458" y="36" class="font-mono" font-size="8.5" fill="#64748B">Distribución Lun → Dom</text>
+    <!-- Weekday Cadence -->
+    <g transform="translate(480, 0)">
+      <text x="0" y="10" class="mono" font-size="9.5" fill="#737373" letter-spacing="0.8">CADENCIA LUN → DOM</text>
 {cadence_svg}
-    <text x="458" y="170" class="font-mono" font-size="8.5" fill="#10B981">● Día de mayor intensidad</text>
+      <text x="0" y="166" class="mono" font-size="8.5" fill="#525252"><tspan fill="#FF4D00">■</tspan> Día pico</text>
+    </g>
   </g>
 
-  <!-- ==================== BOTTOM RIGHT: REAL LANGUAGE TELEMETRY ==================== -->
-  <g transform="translate(712, 152)">
-    <rect width="456" height="184" rx="10" fill="url(#cardGrad)" stroke="#1E293B" stroke-width="1"/>
-    <text x="18" y="22" class="font-mono" font-size="10" font-weight="700" fill="#E2E8F0">LENGUAJES DE PROGRAMACIÓN CORE (BYTES)</text>
-    <text x="438" y="22" text-anchor="end" class="font-mono" font-size="9" fill="#64748B">TOP 6 REPOS PROPIOS</text>
+  <!-- ==================== BOTTOM RIGHT: CORE LANGUAGES ==================== -->
+  <g transform="translate(760, 158)">
+    <text x="0" y="10" class="mono" font-size="9.5" fill="#737373" letter-spacing="0.8">LENGUAJES CORE (BYTES REALES)</text>
+    <text x="412" y="10" text-anchor="end" class="mono" font-size="9" fill="#525252">TOP 6</text>
 
-    <!-- Unified Stacked Bar -->
-    <g transform="translate(18, 36)">
-      <rect x="0" y="0" width="420" height="10" rx="5" fill="#1E293B"/>
-      <g clip-path="url(#langBarClip)">
+    <!-- Crisp 6px Rectangular Stacked Bar -->
+    <g transform="translate(0, 26)">
+      <rect x="0" y="0" width="412" height="6" fill="#1C1C1C"/>
 {stacked_svg}
-      </g>
     </g>
 
-    <!-- 2x3 Tabular Language Grid -->
+    <!-- 2x3 Tabular Grid -->
 {lang_rows_svg}
 
-    <text x="18" y="170" class="font-mono" font-size="8.8" fill="#64748B">Cálculo exacto en bytes · Excluye markup (HTML/CSS) y forks</text>
+    <text x="0" y="166" class="mono" font-size="8.5" fill="#4A4A4A">Excluye markup (HTML/CSS) y forks externos</text>
   </g>
 </svg>
 '''
@@ -542,7 +480,7 @@ def main() -> int:
 
     top_str = ", ".join(f"{l['name']} ({l['pct']:.1f}%)" for l in metrics["top_langs"][:4])
     print(
-        f"Generated {OUT_PATH} | Contributions(12M): {metrics['total_contributions']} | "
+        f"Generated Swiss Editorial {OUT_PATH} | Contributions(12M): {metrics['total_contributions']} | "
         f"Repos: {metrics['total_repos']} ({metrics['private_repos']} private) | "
         f"Core Code: {format_bytes(metrics['total_bytes'])} | Top: {top_str}"
     )
