@@ -1,4 +1,4 @@
-name: Profile Quality CI, Activity Pulse & Snake Generator
+name: Profile Quality CI, Live Telemetry & Snake Generator
 
 on:
   push:
@@ -14,40 +14,40 @@ permissions:
 
 jobs:
   validate:
-    name: Showcase Assets, Python & SVG Integrity Checks
+    name: Markdown, Python & SVG XML Integrity Checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Validate README, Showcase Renders & Activity Pulse SVG
+      - name: Validate README, Telemetry Script & Custom SVGs
         run: |
-          echo "Validating README.md, studio showcase visuals and GraphQL activity pulse..."
+          echo "Validating README.md, telemetry engine and custom SVG assets..."
           test -f README.md || { echo "README.md not found"; exit 1; }
           test -f scripts/generate_telemetry.py || { echo "generate_telemetry.py missing"; exit 1; }
           python3 -m py_compile scripts/generate_telemetry.py
-          for img in \
-            assets/hero-thekerdruid.jpg \
-            assets/showcase-exon-face.jpg \
-            assets/showcase-ml-engine.jpg \
-            assets/showcase-quantslot.jpg \
-            assets/showcase-tahuagym.jpg; do
-            test -s "$img" || { echo "Missing or empty visual asset: $img"; exit 1; }
-          done
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
-          p = Path("assets/activity-pulse.svg")
-          assert p.exists(), "Missing assets/activity-pulse.svg"
-          ET.parse(p)
-          print(f"XML OK: {p} ({p.stat().st_size} bytes)")
+          required = [
+              "assets/hero-banner.svg",
+              "assets/projects-bento.svg",
+              "assets/architecture-live.svg",
+              "assets/terminal-bench.svg",
+              "assets/live-telemetry.svg",
+          ]
+          for item in required:
+              p = Path(item)
+              assert p.exists(), f"Missing SVG asset: {item}"
+              ET.parse(p)
+              print(f"XML OK: {item} ({p.stat().st_size} bytes)")
           PY
           grep -q "Bryan Montes" README.md || { echo "Author name missing"; exit 1; }
-          grep -q "activity-pulse.svg" README.md || { echo "Activity pulse SVG reference missing"; exit 1; }
-          echo "All showcase visual, Python and SVG integrity checks passed."
+          grep -q "live-telemetry.svg" README.md || { echo "Live telemetry SVG reference missing"; exit 1; }
+          echo "All telemetry, Python and SVG integrity checks passed."
 
   update-telemetry:
-    name: Sync Live GitHub GraphQL Activity Pulse
+    name: Sync Live GitHub GraphQL Telemetry SVG
     runs-on: ubuntu-latest
     needs: validate
     if: github.event_name != 'pull_request'
@@ -55,7 +55,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Run GraphQL Activity Pulse Engine
+      - name: Run GraphQL Telemetry Engine
         env:
           GITHUB_USER: ${{ github.repository_owner }}
           PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
@@ -63,20 +63,20 @@ jobs:
         run: |
           python3 scripts/generate_telemetry.py
 
-      - name: Commit Updated Activity Pulse SVG
+      - name: Commit Updated Telemetry SVG
         run: |
-          if git diff --quiet assets/activity-pulse.svg; then
+          if git diff --quiet assets/live-telemetry.svg; then
             echo "No telemetry changes to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/activity-pulse.svg
-          git commit -m "chore(telemetry): sync live GraphQL activity pulse [skip ci]"
+          git add assets/live-telemetry.svg
+          git commit -m "chore(telemetry): sync live GraphQL telemetry SVG [skip ci]"
           git push origin main
 
   build-snake:
-    name: Generate Monochrome Contribution Snake
+    name: Generate Dark Contribution Snake
     runs-on: ubuntu-latest
     needs: validate
     if: github.event_name != 'pull_request'
@@ -86,7 +86,7 @@ jobs:
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
-            dist/github-contribution-grid-snake-dark.svg?palette=github-dark&color_snake=#ff4d00&color_dots=#161616,#2a2a2a,#525252,#a3a3a3,#fafafa
+            dist/github-contribution-grid-snake-dark.svg?palette=github-dark&color_snake=#38bdf8&color_dots=#0f172a,#0c4a6e,#0284c7,#38bdf8,#10b981
 
       - name: Push Snake SVG to output branch
         uses: crazy-max/ghaction-github-pages@v3.1.0
